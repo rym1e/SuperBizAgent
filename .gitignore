@@ -1,0 +1,91 @@
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Go workspace
+.vscode/settings.json
+
+# Binaries
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Build output
+output/
+manifest/output/
+
+# Go binaries
+main
+main.exe
+
+# IDE and editor configurations
+.idea/
+.vscode/
+.settings/
+*.swp
+*.orig
+.project
+.buildpath
+.hgignore.swp
+
+# Logs
+*.log
+log/
+logs/
+
+# OS generated files
+**/.DS_Store
+.DS_Store
+
+# Temporary files
+temp/
+temp.yaml
+
+# Configuration and environment files (if not intended to be committed)
+.env
+.env.local
+config/local.env
+
+# Docker volumes
+manifest/docker/volumes
+
+# Coverage
+cov-
+coverage.html
+profile.out
+
+# Go workspace
+go.work
+
+# Tools
+.gf.lock
+
+# Documentation
+/docs/_book
+
+# Milvus and Vector DB related
+milvus-artifacts/
+.milvus/
+
+# Node modules if frontend is present
+node_modules/
+
+# Frontend build output
+SuperBizAgentFrontend/dist/
+SuperBizAgentFrontend/build/
+SuperBizAgentFrontend/node_modules/
+
+# Local config files
+*.local.yaml
+*.dev.yaml
+config/local.yaml
+config/dev.yaml
