@@ -20,7 +20,7 @@ https://mcp-go.dev/clients
 */
 func GetLogMcpTool() ([]tool.BaseTool, error) {
 	// https://mcp-api.tencent-cloud.com/sse/XXXX
-	mcp_url := "填在这里"
+	mcp_url := "https://mcp-api.tencent-cloud.com/sse/50a4a3aaee9ce5a5"
 	if mcp_url == "" {
 		panic("要使用GetLogMcpTool，请先按照教程申请mcp url")
 	}
