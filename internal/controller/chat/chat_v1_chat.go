@@ -19,7 +19,7 @@ func (c *ControllerV1) Chat(ctx context.Context, req *v1.ChatReq) (res *v1.ChatR
 		Query:   msg,
 		History: mem.GetSimpleMemory(id).GetMessages(),
 	}
-
+	//这里实现了召回功能
 	runner, err := chat_pipeline.BuildChatAgent(ctx)
 	if err != nil {
 		return nil, err

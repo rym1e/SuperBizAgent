@@ -13,6 +13,11 @@ func BuildKnowledgeIndexing(ctx context.Context) (r compose.Runnable[document.So
 		MarkdownSplitter = "MarkdownSplitter"
 		MilvusIndexer    = "MilvusIndexer"
 	)
+	/*
+		fileLoaderKeyOfLoader - 文件加载器的键，用于加载文档源
+		markdownSplitterKeyOfDocumentTransformer - 文档转换器的键，用于分割和处理文档
+		milvusIndexerKeyOfIndexer - 向量索引器的键，用于将处理后的文档存储到向量数据库中
+	*/
 	g := compose.NewGraph[document.Source, []string]()
 	fileLoaderKeyOfLoader, err := newLoader(ctx)
 	if err != nil {

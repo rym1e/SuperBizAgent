@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// newDocumentTransformer component initialization function of node 'MarkdownSplitter' in graph 'KnowledgeIndexing'
+// newDocumentTransformer 知识索引图中 'MarkdownSplitter' 节点的组件初始化函数
 func newDocumentTransformer(ctx context.Context) (tfr document.Transformer, err error) {
 	config := &markdown.HeaderConfig{
 		Headers: map[string]string{

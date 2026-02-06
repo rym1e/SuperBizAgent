@@ -64,6 +64,28 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 	return res, nil
 }
 
+/*
+buildIntoIndex
+代码关键语句解析
+函数入口
+r, err := knowledge_index_pipeline.BuildKnowledgeIndexing(ctx) - 初始化知识索引构建管道
+loader, err := loader2.NewFileLoader(ctx) - 创建文件加载器
+文档加载
+docs, err := loader.Load(ctx, document.Source{URI: path}) - 加载指定路径的文档内容
+连接向量数据库
+cli, err := client.NewMilvusClient(ctx) - 创建 Milvus 向量数据库客户端
+查找重复数据
+expr := fmt.Sprintf(...) - 构建查询表达式，查找 metadata 中 _source 相同的数据
+queryResult, err := cli.Query(...) - 执行查询，获取已存在的记录
+数据清理
+for _, column := range queryResult - 遍历查询结果提取要删除的ID
+deleteExpr := fmt.Sprintf(...) - 构建删除表达式
+err = cli.Delete(...) - 删除已存在的相同源数据
+重建索引
+ids, err := r.Invoke(...) - 执行知识索引构建流程，处理文档
+fmt.Printf(...) - 输出索引完成的日志信息
+return nil - 返回成功状态
+*/
 func buildIntoIndex(ctx context.Context, path string) error {
 	r, err := knowledge_index_pipeline.BuildKnowledgeIndexing(ctx)
 	// 删除biz数据metadata中_source一样的数据

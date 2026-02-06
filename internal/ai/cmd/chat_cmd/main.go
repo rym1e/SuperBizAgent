@@ -22,7 +22,7 @@ func main() {
 		panic(err)
 	}
 	// 第一次对话
-	out, err := runner.Invoke(ctx, userMessage)
+	out, err := runner.Invoke(ctx, userMessage) //invoke方法就是同步执行并返回完整结果(调用一遍自己编排的组件流程)
 	if err != nil {
 		panic(err)
 	}
