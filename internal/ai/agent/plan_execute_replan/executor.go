@@ -23,6 +23,8 @@ func NewExecutor(ctx context.Context) (adk.Agent, error) {
 	toolList = append(toolList, tools.NewQueryInternalDocsTool())
 	// time
 	toolList = append(toolList, tools.NewGetCurrentTimeTool())
+	// failing tool for experiment
+	toolList = append(toolList, tools.NewFailingDataLookupTool())
 	execModel, err := models.OpenAIForDeepSeekV3Quick(ctx)
 	if err != nil {
 		return nil, err
@@ -34,6 +36,6 @@ func NewExecutor(ctx context.Context) (adk.Agent, error) {
 				Tools: toolList,
 			},
 		},
-		MaxIterations: 999999,
+		MaxIterations: 2, // 实验用：减少迭代次数以测试熔断机制
 	})
 }
