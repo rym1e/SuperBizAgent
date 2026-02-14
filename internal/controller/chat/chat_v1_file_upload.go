@@ -1,9 +1,10 @@
 package chat
 
 import (
-	"SuperBizAgent/api/chat/v1"
-	"SuperBizAgent/internal/ai/agent/knowledge_index_pipeline"
+	v1 "SuperBizAgent/api/chat/v1"
+	"SuperBizAgent/internal/ai/agent/indexer_pipeline"
 	loader2 "SuperBizAgent/internal/ai/loader"
+	"SuperBizAgent/internal/pkg/parser"
 	"SuperBizAgent/utility/client"
 	"SuperBizAgent/utility/common"
 	"SuperBizAgent/utility/log_call_back"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/cloudwego/eino/components/document"
 	"github.com/cloudwego/eino/compose"
+	"github.com/cloudwego/eino/schema"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gfile"
@@ -37,14 +39,53 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 
 	// 获取原始文件名
 	newFileName := uploadFile.Filename
-	// 完整的保存路径
-	savePath := filepath.Join(common.FileDir)
+	ext := strings.ToLower(filepath.Ext(newFileName))
+	if ext != ".md" && ext != ".markdown" && ext != ".txt" && ext != ".pdf" {
+		return nil, gerror.New("只支持上传 TXT、Markdown 或 PDF 文件")
+	}
+	savePath := filepath.Join(common.FileDir, newFileName)
 
 	// 保存文件
+	if gfile.Exists(savePath) && gfile.IsDir(savePath) {
+		if removeErr := gfile.Remove(savePath); removeErr != nil {
+			return nil, gerror.Wrapf(removeErr, "移除同名目录失败: %s", savePath)
+		}
+	}
 	_, err = uploadFile.Save(savePath, false)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "保存文件失败")
 	}
+	defer func() {
+		if err != nil {
+			_ = gfile.Remove(savePath)
+		}
+	}()
+	if gfile.IsDir(savePath) {
+		return nil, gerror.New("保存的文件路径是目录，请检查上传路径")
+	}
+
+	var docs []*schema.Document
+	switch ext {
+	case ".pdf":
+		docs, err = parser.ParsePDF(ctx, savePath)
+		if err != nil {
+			return nil, gerror.Wrapf(err, "解析PDF失败")
+		}
+		fmt.Printf("[ParserPDF] Total pages: %d\n", len(docs))
+	case ".md", ".markdown", ".txt":
+		loader, loadErr := loader2.NewFileLoader(ctx)
+		if loadErr != nil {
+			return nil, gerror.Wrapf(loadErr, "初始化文件加载器失败")
+		}
+		docs, err = loader.Load(ctx, document.Source{URI: savePath})
+		if err != nil {
+			return nil, gerror.Wrapf(err, "解析Markdown失败")
+		}
+	}
+	if len(docs) == 0 {
+		return nil, gerror.New("解析结果为空")
+	}
+	normalizeDocsMeta(docs, savePath)
 
 	// 获取文件信息
 	fileInfo, err := os.Stat(savePath)
@@ -57,21 +98,18 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 		FilePath: savePath,
 		FileSize: fileInfo.Size(),
 	}
-	err = buildIntoIndex(ctx, common.FileDir+"/"+newFileName)
+	err = buildIntoIndex(ctx, docs)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "构建知识库失败")
 	}
 	return res, nil
 }
 
-func buildIntoIndex(ctx context.Context, path string) error {
-	r, err := knowledge_index_pipeline.BuildKnowledgeIndexing(ctx)
-	// 删除biz数据metadata中_source一样的数据
-	loader, err := loader2.NewFileLoader(ctx)
-	if err != nil {
-		return err
+func buildIntoIndex(ctx context.Context, docs []*schema.Document) error {
+	if len(docs) == 0 {
+		return fmt.Errorf("empty documents")
 	}
-	docs, err := loader.Load(ctx, document.Source{URI: path})
+	r, err := indexer_pipeline.BuildIndexer(ctx)
 	if err != nil {
 		return err
 	}
@@ -79,40 +117,70 @@ func buildIntoIndex(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	// 查询所有metadata中_source一样的数据并删除
-	expr := fmt.Sprintf(`metadata["_source"] == "%s"`, docs[0].MetaData["_source"])
-	queryResult, err := cli.Query(ctx, common.MilvusCollectionName, []string{}, expr, []string{"id"})
-	if err != nil {
-		return err
-	} else if len(queryResult) > 0 {
-		// 提取所有需要删除的id
-		var idsToDelete []string
-		for _, column := range queryResult {
-			if column.Name() == "id" {
-				for i := 0; i < column.Len(); i++ {
-					id, err := column.GetAsString(i)
-					if err == nil {
-						idsToDelete = append(idsToDelete, id)
+	sourceKey, sourceValue := extractSource(docs[0].MetaData)
+	if sourceKey != "" && sourceValue != "" {
+		expr := fmt.Sprintf(`metadata["%s"] == "%s"`, sourceKey, sourceValue)
+		queryResult, err := cli.Query(ctx, common.MilvusCollectionName, []string{}, expr, []string{"id"})
+		if err != nil {
+			return err
+		} else if len(queryResult) > 0 {
+			var idsToDelete []string
+			for _, column := range queryResult {
+				if column.Name() == "id" {
+					for i := 0; i < column.Len(); i++ {
+						id, err := column.GetAsString(i)
+						if err == nil {
+							idsToDelete = append(idsToDelete, id)
+						}
 					}
 				}
 			}
-		}
-		// 删除这些数据
-		if len(idsToDelete) > 0 {
-			deleteExpr := fmt.Sprintf(`id in ["%s"]`, strings.Join(idsToDelete, `","`))
-			err = cli.Delete(ctx, common.MilvusCollectionName, "", deleteExpr)
-			if err != nil {
-				fmt.Printf("[warn] delete existing data failed: %v\n", err)
-			} else {
-				fmt.Printf("[info] deleted %d existing records with _source: %s\n", len(idsToDelete), docs[0].MetaData["_source"])
+			if len(idsToDelete) > 0 {
+				deleteExpr := fmt.Sprintf(`id in ["%s"]`, strings.Join(idsToDelete, `","`))
+				err = cli.Delete(ctx, common.MilvusCollectionName, "", deleteExpr)
+				if err != nil {
+					fmt.Printf("[warn] delete existing data failed: %v\n", err)
+				} else {
+					fmt.Printf("[info] deleted %d existing records with %s: %s\n", len(idsToDelete), sourceKey, sourceValue)
+				}
 			}
 		}
 	}
-	// 重新构建
-	ids, err := r.Invoke(ctx, document.Source{URI: path}, compose.WithCallbacks(log_call_back.LogCallback(nil)))
+	ids, err := r.Invoke(ctx, docs, compose.WithCallbacks(log_call_back.LogCallback(nil)))
 	if err != nil {
 		return fmt.Errorf("invoke index graph failed: %w", err)
 	}
-	fmt.Printf("[done] indexing file: %s, len of parts: %d\n", path, len(ids))
+	fmt.Printf("[done] indexing documents: %d\n", len(ids))
 	return nil
+}
+
+func normalizeDocsMeta(docs []*schema.Document, path string) {
+	for _, doc := range docs {
+		if doc.MetaData == nil {
+			doc.MetaData = map[string]any{}
+		}
+		if _, ok := doc.MetaData["source"]; !ok {
+			doc.MetaData["source"] = path
+		}
+		if _, ok := doc.MetaData["file_path"]; !ok {
+			doc.MetaData["file_path"] = path
+		}
+		if pageNumber, ok := doc.MetaData["page_number"]; ok {
+			if _, ok = doc.MetaData["page"]; !ok {
+				doc.MetaData["page"] = pageNumber
+			}
+		}
+	}
+}
+
+func extractSource(meta map[string]any) (string, string) {
+	if meta == nil {
+		return "", ""
+	}
+	for _, key := range []string{"source", "file_path", "_source"} {
+		if value, ok := meta[key]; ok {
+			return key, fmt.Sprintf("%v", value)
+		}
+	}
+	return "", ""
 }
