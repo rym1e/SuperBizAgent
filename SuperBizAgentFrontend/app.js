@@ -975,13 +975,18 @@ class SuperBizAgentApp {
     // 处理文件选择
     handleFileSelect(event) {
         const file = event.target.files[0];
+        console.log('选择的文件:', file);
         if (file) {
+            console.log('文件名:', file.name);
+            console.log('文件类型:', file.type);
             // 验证文件格式
             if (!this.validateFileType(file)) {
+                console.log('文件类型验证失败');
                 this.showNotification('只支持上传 TXT、Markdown (.md) 或 PDF 格式的文件', 'error');
                 this.fileInput.value = '';
                 return;
             }
+            console.log('文件类型验证通过');
             this.uploadFile(file);
         }
     }
@@ -990,7 +995,11 @@ class SuperBizAgentApp {
     validateFileType(file) {
         const fileName = file.name.toLowerCase();
         const allowedExtensions = ['.txt', '.md', '.markdown', '.pdf'];
-        return allowedExtensions.some(ext => fileName.endsWith(ext));
+        console.log('验证文件:', fileName);
+        console.log('允许的扩展名:', allowedExtensions);
+        const isValid = allowedExtensions.some(ext => fileName.endsWith(ext));
+        console.log('验证结果:', isValid);
+        return isValid;
     }
 
     // 上传文件到知识库
