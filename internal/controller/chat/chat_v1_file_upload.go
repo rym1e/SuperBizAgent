@@ -51,7 +51,7 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 			return nil, gerror.Wrapf(removeErr, "移除同名目录失败: %s", savePath)
 		}
 	}
-	_, err = uploadFile.Save(savePath, false)
+	_, err = uploadFile.Save(common.FileDir, false)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "保存文件失败")
 	}
