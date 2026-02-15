@@ -69,8 +69,8 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 		finalFileName = originalFileName
 		finalFilePath = filepath.Join(common.FileDir, originalFileName)
 
-		// 保存文件
-		_, err = uploadFile.Save(finalFilePath, false)
+		// 保存文件 - 传入目录路径和文件名
+		_, err = uploadFile.Save(common.FileDir, false)
 		if err != nil {
 			return nil, gerror.Wrapf(err, "保存文件失败")
 		}
