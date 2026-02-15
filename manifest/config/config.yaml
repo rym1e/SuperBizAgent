@@ -26,4 +26,6 @@ doubao_embedding_model:
 
 file_dir: "/Users/ryme/GolandProjects/SuperBizAgent/internal/ai/cmd/knowledge_cmd/docs"
 
+marker_service:
+  endpoint: "http://localhost:8001/convert"
 

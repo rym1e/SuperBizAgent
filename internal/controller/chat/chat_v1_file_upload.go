@@ -4,15 +4,20 @@ import (
 	v1 "SuperBizAgent/api/chat/v1"
 	"SuperBizAgent/internal/ai/agent/indexer_pipeline"
 	loader2 "SuperBizAgent/internal/ai/loader"
-	"SuperBizAgent/internal/pkg/parser"
 	"SuperBizAgent/utility/client"
 	"SuperBizAgent/utility/common"
 	"SuperBizAgent/utility/log_call_back"
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
+	"mime/multipart"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/cloudwego/eino/components/document"
 	"github.com/cloudwego/eino/compose"
@@ -44,6 +49,7 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 		return nil, gerror.New("只支持上传 TXT、Markdown 或 PDF 文件")
 	}
 	savePath := filepath.Join(common.FileDir, newFileName)
+	indexPath := savePath
 
 	// 保存文件
 	if gfile.Exists(savePath) && gfile.IsDir(savePath) {
@@ -67,11 +73,18 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 	var docs []*schema.Document
 	switch ext {
 	case ".pdf":
-		docs, err = parser.ParsePDF(ctx, savePath)
+		indexPath, err = convertPDFToMarkdown(ctx, savePath, newFileName)
 		if err != nil {
-			return nil, gerror.Wrapf(err, "解析PDF失败")
+			return nil, err
 		}
-		fmt.Printf("[ParserPDF] Total pages: %d\n", len(docs))
+		loader, loadErr := loader2.NewFileLoader(ctx)
+		if loadErr != nil {
+			return nil, gerror.Wrapf(loadErr, "初始化文件加载器失败")
+		}
+		docs, err = loader.Load(ctx, document.Source{URI: indexPath})
+		if err != nil {
+			return nil, gerror.Wrapf(err, "解析Markdown失败")
+		}
 	case ".md", ".markdown", ".txt":
 		loader, loadErr := loader2.NewFileLoader(ctx)
 		if loadErr != nil {
@@ -85,7 +98,7 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 	if len(docs) == 0 {
 		return nil, gerror.New("解析结果为空")
 	}
-	normalizeDocsMeta(docs, savePath)
+	normalizeDocsMeta(docs, indexPath)
 
 	// 获取文件信息
 	fileInfo, err := os.Stat(savePath)
@@ -103,6 +116,68 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 		return nil, gerror.Wrapf(err, "构建知识库失败")
 	}
 	return res, nil
+}
+
+type markerResponse struct {
+	Markdown string `json:"markdown"`
+}
+
+func convertPDFToMarkdown(ctx context.Context, pdfPath, pdfFileName string) (string, error) {
+	endpointValue, err := g.Cfg().Get(ctx, "marker_service.endpoint")
+	if err != nil {
+		return "", gerror.Wrapf(err, "读取 marker_service.endpoint 失败")
+	}
+	endpoint := strings.TrimSpace(endpointValue.String())
+	if endpoint == "" {
+		return "", gerror.New("marker_service.endpoint 不能为空")
+	}
+	pdfContent, err := os.ReadFile(pdfPath)
+	if err != nil {
+		return "", gerror.Wrapf(err, "读取PDF文件失败")
+	}
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+	part, err := writer.CreateFormFile("file", pdfFileName)
+	if err != nil {
+		return "", gerror.Wrapf(err, "创建表单失败")
+	}
+	if _, err = part.Write(pdfContent); err != nil {
+		return "", gerror.Wrapf(err, "写入PDF内容失败")
+	}
+	if err = writer.Close(); err != nil {
+		return "", gerror.Wrapf(err, "关闭表单失败")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, body)
+	if err != nil {
+		return "", gerror.Wrapf(err, "构建请求失败")
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	client := &http.Client{Timeout: 120 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", gerror.Wrapf(err, "调用 Marker 服务失败")
+	}
+	defer resp.Body.Close()
+	respBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", gerror.Wrapf(err, "读取 Marker 响应失败")
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", gerror.Newf("Marker 服务转换失败: %s", strings.TrimSpace(string(respBytes)))
+	}
+	var markerRes markerResponse
+	if err := json.Unmarshal(respBytes, &markerRes); err != nil {
+		return "", gerror.Wrapf(err, "解析 Marker 响应失败")
+	}
+	if strings.TrimSpace(markerRes.Markdown) == "" {
+		return "", gerror.New("Marker 返回的 Markdown 为空")
+	}
+	mdFileName := pdfFileName + ".md"
+	mdSavePath := filepath.Join(common.FileDir, mdFileName)
+	if err := os.WriteFile(mdSavePath, []byte(markerRes.Markdown), 0644); err != nil {
+		return "", gerror.Wrapf(err, "保存 Markdown 文件失败")
+	}
+	return mdSavePath, nil
 }
 
 func buildIntoIndex(ctx context.Context, docs []*schema.Document) error {
