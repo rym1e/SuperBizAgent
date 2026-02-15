@@ -1,0 +1,82 @@
+SuperBizAgent 智能助手
+====================
+
+版本: 20260215_214520
+构建时间: Sun Feb 15 21:45:29 CST 2026
+
+📋 系统要求
+----------
+- Windows 10/11 或 Linux/macOS
+- Docker Desktop (Windows/macOS) 或 Docker Engine (Linux)
+- 至少 4GB 内存
+- 至少 2GB 磁盘空间
+- 网络连接 (首次运行需要下载Docker镜像)
+
+🚀 快速开始
+----------
+
+Windows用户:
+1. 双击运行 "启动SuperBizAgent.bat"
+2. 等待所有服务启动完成
+3. 打开浏览器访问 http://localhost:6872
+
+Linux/macOS用户:
+1. 给予执行权限: chmod +x start.sh
+2. 运行启动脚本: ./start.sh
+3. 打开浏览器访问 http://localhost:6872
+
+⏹️  停止服务
+----------
+
+Windows: 双击运行 "停止SuperBizAgent.bat"
+Linux/macOS: 运行 ./stop.sh
+
+🌐 访问地址
+----------
+
+- 前端界面: http://localhost:6872
+- Milvus管理界面: http://localhost:8000
+- PDF转换服务: http://localhost:8002
+- Milvus数据库: localhost:19530
+
+🔧 目录结构
+----------
+
+SuperBizAgent_20260215_214520/
+├── superbizagent.exe          # 主程序 (Windows)
+├── web/                       # 前端文件
+├── config/                    # 配置文件
+├── marker-service/            # PDF转换服务
+├── docker-compose.yml         # 基础设施配置
+├── 启动SuperBizAgent.bat      # Windows启动脚本
+├── 停止SuperBizAgent.bat      # Windows停止脚本
+├── start.sh                   # Unix启动脚本
+├── stop.sh                    # Unix停止脚本
+└── 使用说明.txt               # 本文档
+
+💡 功能特性
+----------
+
+- 🤖 智能对话机器人
+- 📄 PDF文档智能转换
+- 🔍 向量搜索与知识问答
+- 📊 系统监控与告警处理
+- 💾 Milvus向量数据库支持
+
+⚠️  注意事项
+----------
+
+1. 首次运行需要下载Docker镜像，可能需要较长时间
+2. 确保所需端口未被其他程序占用
+3. 建议在稳定的网络环境下使用
+4. 数据会持久化存储在Docker卷中
+
+📞 技术支持
+----------
+
+如遇到问题，请检查:
+1. Docker是否正常运行
+2. 端口是否被占用
+3. 磁盘空间是否充足
+4. 网络连接是否正常
+

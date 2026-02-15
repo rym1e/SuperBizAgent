@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  marker:
+    image: python:3.10-slim
+    container_name: superbiz-marker
+    ports:
+      - "8002:8002"
+    environment:
+      - PYTHONPATH=/app
+    volumes:
+      - ./main.py:/app/main.py
+      - ./requirements.txt:/app/requirements.txt
+    command: |
+      bash -c "
+        apt-get update && apt-get install -y gcc g++ libglib2.0-0 libsm6 libxext6 libxrender-dev curl &&
+        pip install --upgrade pip &&
+        pip install -r /app/requirements.txt &&
+        python /app/main.py
+      "
+    networks:
+      - marker-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  marker-net:
+    driver: bridge

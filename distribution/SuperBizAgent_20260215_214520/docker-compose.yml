@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  # Etcd 存储
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.18
+    container_name: superbiz-etcd
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+      - ETCD_QUOTA_BACKEND_BYTES=4294967296
+    command: etcd -advertise-client-urls=http://0.0.0.0:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    volumes:
+      - etcd-data:/etcd
+    networks:
+      - superbiz-net
+    restart: unless-stopped
+
+  # Minio 对象存储
+  minio:
+    image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+    container_name: superbiz-minio
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    command: minio server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - superbiz-net
+    restart: unless-stopped
+
+  # Milvus 向量数据库
+  milvus:
+    image: milvusdb/milvus:v2.5.10
+    container_name: superbiz-milvus
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    volumes:
+      - milvus-data:/var/lib/milvus
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    depends_on:
+      - etcd
+      - minio
+    networks:
+      - superbiz-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Attu Milvus管理界面
+  attu:
+    image: zilliz/attu:v2.6
+    container_name: superbiz-attu
+    environment:
+      MILVUS_URL: milvus:19530
+    ports:
+      - "8000:3000"
+    depends_on:
+      - milvus
+    networks:
+      - superbiz-net
+    restart: unless-stopped
+
+networks:
+  superbiz-net:
+    driver: bridge
+
+volumes:
+  etcd-data:
+  minio-data:
+  milvus-data:
