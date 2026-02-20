@@ -1,27 +1,22 @@
 package chat
 
 import (
-	v1 "SuperBizAgent/api/chat/v1"
-	"SuperBizAgent/internal/ai/agent/indexer_pipeline"
-	loader2 "SuperBizAgent/internal/ai/loader"
+	"SuperBizAgent/api/chat/v1"
+	"SuperBizAgent/internal/ai/agent/knowledge_index_pipeline"
+	"SuperBizAgent/internal/ai/loader"
+	"SuperBizAgent/internal/ai/tools"
 	"SuperBizAgent/utility/client"
 	"SuperBizAgent/utility/common"
 	"SuperBizAgent/utility/log_call_back"
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
-	"mime/multipart"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/cloudwego/eino/components/document"
 	"github.com/cloudwego/eino/compose"
-	"github.com/cloudwego/eino/schema"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gfile"
@@ -43,148 +38,131 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 	}
 
 	// 获取原始文件名
-	newFileName := uploadFile.Filename
-	ext := strings.ToLower(filepath.Ext(newFileName))
-	if ext != ".md" && ext != ".markdown" && ext != ".txt" && ext != ".pdf" {
-		return nil, gerror.New("只支持上传 TXT、Markdown 或 PDF 文件")
-	}
-	savePath := filepath.Join(common.FileDir, newFileName)
-	indexPath := savePath
+	originalFileName := uploadFile.Filename
+	fileExt := strings.ToLower(filepath.Ext(originalFileName))
 
-	// 保存文件
-	if gfile.Exists(savePath) && gfile.IsDir(savePath) {
-		if removeErr := gfile.Remove(savePath); removeErr != nil {
-			return nil, gerror.Wrapf(removeErr, "移除同名目录失败: %s", savePath)
-		}
-	}
-	_, err = uploadFile.Save(common.FileDir, false)
+	// 读取文件内容
+	fileData, err := uploadFile.Open()
 	if err != nil {
-		return nil, gerror.Wrapf(err, "保存文件失败")
+		return nil, gerror.Wrapf(err, "打开文件失败")
 	}
-	defer func() {
-		if err != nil {
-			_ = gfile.Remove(savePath)
-		}
-	}()
-	if gfile.IsDir(savePath) {
-		return nil, gerror.New("保存的文件路径是目录，请检查上传路径")
+	defer fileData.Close()
+
+	fileBytes, err := io.ReadAll(fileData)
+	if err != nil {
+		return nil, gerror.Wrapf(err, "读取文件失败")
 	}
 
-	var docs []*schema.Document
-	switch ext {
+	var finalFilePath string
+	var finalFileName string
+
+	// 根据文件类型处理
+	switch fileExt {
 	case ".pdf":
-		indexPath, err = convertPDFToMarkdown(ctx, savePath, newFileName)
+		// PDF文件处理流程
+		finalFileName, finalFilePath, err = processPDFFile(ctx, originalFileName, fileBytes)
 		if err != nil {
-			return nil, err
+			return nil, gerror.Wrapf(err, "PDF文件处理失败")
 		}
-		loader, loadErr := loader2.NewFileLoader(ctx)
-		if loadErr != nil {
-			return nil, gerror.Wrapf(loadErr, "初始化文件加载器失败")
-		}
-		docs, err = loader.Load(ctx, document.Source{URI: indexPath})
+	case ".md", ".txt":
+		// 直接保存文本文件
+		finalFileName = originalFileName
+		finalFilePath = filepath.Join(common.FileDir, originalFileName)
+
+		// 保存文件 - 传入目录路径和文件名
+		_, err = uploadFile.Save(common.FileDir, false)
 		if err != nil {
-			return nil, gerror.Wrapf(err, "解析Markdown失败")
+			return nil, gerror.Wrapf(err, "保存文件失败")
 		}
-	case ".md", ".markdown", ".txt":
-		loader, loadErr := loader2.NewFileLoader(ctx)
-		if loadErr != nil {
-			return nil, gerror.Wrapf(loadErr, "初始化文件加载器失败")
-		}
-		docs, err = loader.Load(ctx, document.Source{URI: savePath})
-		if err != nil {
-			return nil, gerror.Wrapf(err, "解析Markdown失败")
-		}
+	default:
+		return nil, gerror.New("只支持PDF、TXT或Markdown(.md)格式的文件")
 	}
-	if len(docs) == 0 {
-		return nil, gerror.New("解析结果为空")
-	}
-	normalizeDocsMeta(docs, indexPath)
 
 	// 获取文件信息
-	fileInfo, err := os.Stat(savePath)
+	fileInfo, err := os.Stat(finalFilePath)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "获取文件信息失败")
 	}
 
 	res = &v1.FileUploadRes{
-		FileName: newFileName,
-		FilePath: savePath,
+		FileName: finalFileName,
+		FilePath: finalFilePath,
 		FileSize: fileInfo.Size(),
 	}
-	err = buildIntoIndex(ctx, docs)
+
+	// 构建知识库索引
+	err = buildIntoIndex(ctx, finalFilePath)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "构建知识库失败")
 	}
+
 	return res, nil
 }
 
-type markerResponse struct {
-	Markdown string `json:"markdown"`
+// processPDFFile 处理PDF文件，转换为Markdown格式并保存
+func processPDFFile(ctx context.Context, originalFileName string, pdfData []byte) (fileName, filePath string, err error) {
+	// 创建PDF转换器
+	converter, err := tools.NewPDFConverter(ctx)
+	if err != nil {
+		return "", "", fmt.Errorf("创建PDF转换器失败: %w", err)
+	}
+
+	// 检查Marker服务健康状态
+	if err := converter.HealthCheck(ctx); err != nil {
+		return "", "", fmt.Errorf("Marker服务不可用: %w", err)
+	}
+
+	// 转换PDF为Markdown
+	conversionResult, err := converter.ConvertPDFToMarkdown(ctx, pdfData, originalFileName)
+	if err != nil {
+		return "", "", fmt.Errorf("PDF转换失败: %w", err)
+	}
+
+	// 生成新的文件名（.pdf -> .md）
+	baseName := strings.TrimSuffix(originalFileName, filepath.Ext(originalFileName))
+	newFileName := baseName + ".md"
+	newFilePath := filepath.Join(common.FileDir, newFileName)
+
+	// 保存转换后的Markdown内容
+	if err := os.WriteFile(newFilePath, []byte(conversionResult.Content), 0644); err != nil {
+		return "", "", fmt.Errorf("保存转换文件失败: %w", err)
+	}
+
+	fmt.Printf("[info] PDF文件 %s 已转换为Markdown并保存到: %s\n", originalFileName, newFilePath)
+
+	return newFileName, newFilePath, nil
 }
 
-func convertPDFToMarkdown(ctx context.Context, pdfPath, pdfFileName string) (string, error) {
-	endpointValue, err := g.Cfg().Get(ctx, "marker_service.endpoint")
+/*
+buildIntoIndex
+代码关键语句解析
+函数入口
+r, err := knowledge_index_pipeline.BuildKnowledgeIndexing(ctx) - 初始化知识索引构建管道
+loader, err := loader2.NewFileLoader(ctx) - 创建文件加载器
+文档加载
+docs, err := loader.Load(ctx, document.Source{URI: path}) - 加载指定路径的文档内容
+连接向量数据库
+cli, err := client.NewMilvusClient(ctx) - 创建 Milvus 向量数据库客户端
+查找重复数据
+expr := fmt.Sprintf(...) - 构建查询表达式，查找 metadata 中 _source 相同的数据
+queryResult, err := cli.Query(...) - 执行查询，获取已存在的记录
+数据清理
+for _, column := range queryResult - 遍历查询结果提取要删除的ID
+deleteExpr := fmt.Sprintf(...) - 构建删除表达式
+err = cli.Delete(...) - 删除已存在的相同源数据
+重建索引
+ids, err := r.Invoke(...) - 执行知识索引构建流程，处理文档
+fmt.Printf(...) - 输出索引完成的日志信息
+return nil - 返回成功状态
+*/
+func buildIntoIndex(ctx context.Context, path string) error {
+	r, err := knowledge_index_pipeline.BuildKnowledgeIndexing(ctx)
+	// 删除biz数据metadata中_source一样的数据
+	loader, err := loader.NewFileLoader(ctx)
 	if err != nil {
-		return "", gerror.Wrapf(err, "读取 marker_service.endpoint 失败")
+		return err
 	}
-	endpoint := strings.TrimSpace(endpointValue.String())
-	if endpoint == "" {
-		return "", gerror.New("marker_service.endpoint 不能为空")
-	}
-	pdfContent, err := os.ReadFile(pdfPath)
-	if err != nil {
-		return "", gerror.Wrapf(err, "读取PDF文件失败")
-	}
-	body := &bytes.Buffer{}
-	writer := multipart.NewWriter(body)
-	part, err := writer.CreateFormFile("file", pdfFileName)
-	if err != nil {
-		return "", gerror.Wrapf(err, "创建表单失败")
-	}
-	if _, err = part.Write(pdfContent); err != nil {
-		return "", gerror.Wrapf(err, "写入PDF内容失败")
-	}
-	if err = writer.Close(); err != nil {
-		return "", gerror.Wrapf(err, "关闭表单失败")
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, body)
-	if err != nil {
-		return "", gerror.Wrapf(err, "构建请求失败")
-	}
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	client := &http.Client{Timeout: 120 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", gerror.Wrapf(err, "调用 Marker 服务失败")
-	}
-	defer resp.Body.Close()
-	respBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", gerror.Wrapf(err, "读取 Marker 响应失败")
-	}
-	if resp.StatusCode != http.StatusOK {
-		return "", gerror.Newf("Marker 服务转换失败: %s", strings.TrimSpace(string(respBytes)))
-	}
-	var markerRes markerResponse
-	if err := json.Unmarshal(respBytes, &markerRes); err != nil {
-		return "", gerror.Wrapf(err, "解析 Marker 响应失败")
-	}
-	if strings.TrimSpace(markerRes.Markdown) == "" {
-		return "", gerror.New("Marker 返回的 Markdown 为空")
-	}
-	mdFileName := pdfFileName + ".md"
-	mdSavePath := filepath.Join(common.FileDir, mdFileName)
-	if err := os.WriteFile(mdSavePath, []byte(markerRes.Markdown), 0644); err != nil {
-		return "", gerror.Wrapf(err, "保存 Markdown 文件失败")
-	}
-	return mdSavePath, nil
-}
-
-func buildIntoIndex(ctx context.Context, docs []*schema.Document) error {
-	if len(docs) == 0 {
-		return fmt.Errorf("empty documents")
-	}
-	r, err := indexer_pipeline.BuildIndexer(ctx)
+	docs, err := loader.Load(ctx, document.Source{URI: path})
 	if err != nil {
 		return err
 	}
@@ -192,70 +170,40 @@ func buildIntoIndex(ctx context.Context, docs []*schema.Document) error {
 	if err != nil {
 		return err
 	}
-	sourceKey, sourceValue := extractSource(docs[0].MetaData)
-	if sourceKey != "" && sourceValue != "" {
-		expr := fmt.Sprintf(`metadata["%s"] == "%s"`, sourceKey, sourceValue)
-		queryResult, err := cli.Query(ctx, common.MilvusCollectionName, []string{}, expr, []string{"id"})
-		if err != nil {
-			return err
-		} else if len(queryResult) > 0 {
-			var idsToDelete []string
-			for _, column := range queryResult {
-				if column.Name() == "id" {
-					for i := 0; i < column.Len(); i++ {
-						id, err := column.GetAsString(i)
-						if err == nil {
-							idsToDelete = append(idsToDelete, id)
-						}
+	// 查询所有metadata中_source一样的数据并删除
+	expr := fmt.Sprintf(`metadata["_source"] == "%s"`, docs[0].MetaData["_source"])
+	queryResult, err := cli.Query(ctx, common.MilvusCollectionName, []string{}, expr, []string{"id"})
+	if err != nil {
+		return err
+	} else if len(queryResult) > 0 {
+		// 提取所有需要删除的id
+		var idsToDelete []string
+		for _, column := range queryResult {
+			if column.Name() == "id" {
+				for i := 0; i < column.Len(); i++ {
+					id, err := column.GetAsString(i)
+					if err == nil {
+						idsToDelete = append(idsToDelete, id)
 					}
 				}
 			}
-			if len(idsToDelete) > 0 {
-				deleteExpr := fmt.Sprintf(`id in ["%s"]`, strings.Join(idsToDelete, `","`))
-				err = cli.Delete(ctx, common.MilvusCollectionName, "", deleteExpr)
-				if err != nil {
-					fmt.Printf("[warn] delete existing data failed: %v\n", err)
-				} else {
-					fmt.Printf("[info] deleted %d existing records with %s: %s\n", len(idsToDelete), sourceKey, sourceValue)
-				}
+		}
+		// 删除这些数据
+		if len(idsToDelete) > 0 {
+			deleteExpr := fmt.Sprintf(`id in ["%s"]`, strings.Join(idsToDelete, `","`))
+			err = cli.Delete(ctx, common.MilvusCollectionName, "", deleteExpr)
+			if err != nil {
+				fmt.Printf("[warn] delete existing data failed: %v\n", err)
+			} else {
+				fmt.Printf("[info] deleted %d existing records with _source: %s\n", len(idsToDelete), docs[0].MetaData["_source"])
 			}
 		}
 	}
-	ids, err := r.Invoke(ctx, docs, compose.WithCallbacks(log_call_back.LogCallback(nil)))
+	// 重新构建
+	ids, err := r.Invoke(ctx, document.Source{URI: path}, compose.WithCallbacks(log_call_back.LogCallback(nil)))
 	if err != nil {
 		return fmt.Errorf("invoke index graph failed: %w", err)
 	}
-	fmt.Printf("[done] indexing documents: %d\n", len(ids))
+	fmt.Printf("[done] indexing file: %s, len of parts: %d\n", path, len(ids))
 	return nil
-}
-
-func normalizeDocsMeta(docs []*schema.Document, path string) {
-	for _, doc := range docs {
-		if doc.MetaData == nil {
-			doc.MetaData = map[string]any{}
-		}
-		if _, ok := doc.MetaData["source"]; !ok {
-			doc.MetaData["source"] = path
-		}
-		if _, ok := doc.MetaData["file_path"]; !ok {
-			doc.MetaData["file_path"] = path
-		}
-		if pageNumber, ok := doc.MetaData["page_number"]; ok {
-			if _, ok = doc.MetaData["page"]; !ok {
-				doc.MetaData["page"] = pageNumber
-			}
-		}
-	}
-}
-
-func extractSource(meta map[string]any) (string, string) {
-	if meta == nil {
-		return "", ""
-	}
-	for _, key := range []string{"source", "file_path", "_source"} {
-		if value, ok := meta[key]; ok {
-			return key, fmt.Sprintf("%v", value)
-		}
-	}
-	return "", ""
 }
