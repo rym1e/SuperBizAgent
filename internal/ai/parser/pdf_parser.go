@@ -3,6 +3,7 @@ package parser
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"image/png"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"SuperBizAgent/internal/repository"
 	"github.com/cloudwego/eino/components/document/parser"
 	"github.com/cloudwego/eino/schema"
 	"github.com/gen2brain/go-fitz"
@@ -25,6 +27,25 @@ func (p PDFParser) Parse(ctx context.Context, reader io.Reader, opts ...parser.O
 	if err != nil {
 		return nil, err
 	}
+
+	sessionID, _ := ctx.Value("session_id").(string)
+
+	tmpDir := filepath.Join(os.TempDir(), "superbiz_documents")
+	os.MkdirAll(tmpDir, 0755)
+
+	fileName := filepath.Base(opt.URI)
+	if fileName == "." || fileName == "" {
+		fileName = "document.pdf"
+	}
+	mdFileName := fileName + ".md"
+	mdFilePath := filepath.Join(tmpDir, mdFileName)
+
+	if err := os.WriteFile(mdFilePath, []byte(content), 0644); err != nil {
+		return nil, err
+	}
+
+	repository.RecordDocumentMetadata(ctx, sessionID, mdFileName, mdFilePath, "pdf")
+
 	meta := map[string]any{
 		"_source": opt.URI,
 	}
@@ -32,7 +53,7 @@ func (p PDFParser) Parse(ctx context.Context, reader io.Reader, opts ...parser.O
 		meta[k] = v
 	}
 	doc := &schema.Document{
-		Content:  content,
+		Content:  fmt.Sprintf("[File: %s, Path: %s]", mdFileName, mdFilePath),
 		MetaData: meta,
 	}
 	return []*schema.Document{doc}, nil

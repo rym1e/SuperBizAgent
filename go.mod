@@ -18,6 +18,7 @@ require (
 	github.com/mark3labs/mcp-go v0.42.0
 	github.com/milvus-io/milvus-sdk-go/v2 v2.4.2
 	gorm.io/driver/mysql v1.6.0
+	gorm.io/driver/postgres v1.6.2
 	gorm.io/gorm v1.31.0
 )
 
@@ -65,6 +66,7 @@ require (
 	github.com/gogo/protobuf v1.3.2 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/google/uuid v1.6.0
+	github.com/redis/go-redis/v9 v9.12.2
 	github.com/goph/emperror v0.17.2 // indirect
 	github.com/gorilla/websocket v1.5.1 // indirect
 	github.com/grokify/html-strip-tags-go v0.1.0 // indirect

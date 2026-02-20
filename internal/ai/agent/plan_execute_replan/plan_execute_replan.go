@@ -4,9 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"SuperBizAgent/internal/ai/agent"
+
 	"github.com/cloudwego/eino-examples/adk/common/prints"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/adk/prebuilt/planexecute"
+	"github.com/cloudwego/eino/schema"
 )
 
 func BuildPlanAgent(ctx context.Context, query string) (string, []string, error) {
@@ -34,9 +37,11 @@ func BuildPlanAgent(ctx context.Context, query string) (string, []string, error)
 	r := adk.NewRunner(ctx, adk.RunnerConfig{
 		Agent: planExecuteAgent,
 	})
-	iter := r.Query(ctx, query)
+	messages := []*schema.Message{schema.UserMessage(query)}
+	iter := r.Run(ctx, messages)
 	var lastMessage adk.Message
 	var detail []string
+	step := 0
 	for {
 		event, ok := iter.Next()
 		if !ok {
@@ -47,6 +52,10 @@ func BuildPlanAgent(ctx context.Context, query string) (string, []string, error)
 		if event.Output != nil {
 			lastMessage, _, err = adk.GetMessage(event)
 			detail = append(detail, lastMessage.String())
+			step++
+			todo := fmt.Sprintf("- 当前进度：已完成第 %d 步\n- 剩余：继续执行\n- 最新计划已更新在 todo.md", step)
+			messages = append(messages, lastMessage)
+			messages = agent.UpdateTodo(messages, todo)
 		}
 	}
 	if lastMessage == nil {

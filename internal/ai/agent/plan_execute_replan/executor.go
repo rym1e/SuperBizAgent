@@ -21,8 +21,17 @@ func NewExecutor(ctx context.Context) (adk.Agent, error) {
 	toolList = append(toolList, tools.NewPrometheusAlertsQueryTool())
 	// file
 	toolList = append(toolList, tools.NewQueryInternalDocsTool())
+	toolList = append(toolList, tools.NewReadFileSegmentTool())
 	// time
 	toolList = append(toolList, tools.NewGetCurrentTimeTool())
+	toolList, err = tools.SortToolsByName(ctx, toolList)
+	if err != nil {
+		return nil, err
+	}
+	toolList, err = tools.WrapToolsWithAudit(ctx, toolList)
+	if err != nil {
+		return nil, err
+	}
 	execModel, err := models.OpenAIForDeepSeekV3Quick(ctx)
 	if err != nil {
 		return nil, err
