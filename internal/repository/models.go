@@ -3,11 +3,11 @@ package repository
 import "time"
 
 type SessionRecord struct {
-	ID        string    `gorm:"primaryKey;type:varchar(64)"`
-	UserID    string    `gorm:"index;type:varchar(64)"`
-	Title     string    `gorm:"type:varchar(255)"`
-	CreatedAt time.Time `gorm:"autoCreateTime"`
-	UpdatedAt time.Time `gorm:"autoUpdateTime"`
+	ID        string    `gorm:"column:id;primaryKey;type:varchar(64)"`
+	UserID    string    `gorm:"column:user_id;index;type:varchar(64)"`
+	Title     string    `gorm:"column:title;type:varchar(255)"`
+	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time `gorm:"column:updated_at;autoUpdateTime"`
 }
 
 func (SessionRecord) TableName() string {
@@ -15,12 +15,12 @@ func (SessionRecord) TableName() string {
 }
 
 type MessageRecord struct {
-	ID        uint      `gorm:"primaryKey"`
-	SessionID string    `gorm:"index;type:varchar(64)"`
-	Role      string    `gorm:"type:varchar(32)"`
-	Content   string    `gorm:"type:text"`
-	MetaInfo  string    `gorm:"type:jsonb"`
-	CreatedAt time.Time `gorm:"autoCreateTime"`
+	ID        uint      `gorm:"column:id;primaryKey"`
+	SessionID string    `gorm:"column:session_id;index;type:varchar(64)"`
+	Role      string    `gorm:"column:role;type:varchar(32)"`
+	Content   string    `gorm:"column:content;type:text"`
+	MetaInfo  string    `gorm:"column:meta_info;type:jsonb"`
+	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
 }
 
 func (MessageRecord) TableName() string {

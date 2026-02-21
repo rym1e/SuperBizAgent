@@ -1,290 +1,181 @@
+# Go temporary files and build artifacts
 *.exe
 *.dll
 *.so
 *.dylib
-
-# Test binary, built with `go test -c`
 *.test
-
-# Output of the go coverage tool
 *.out
 
-# Go workspace
-.vscode/settings.json
-
-# Binaries
-bin/
-*.exe
-*.dll
-*.so
-*.dylib
-
-# Build output
-output/
-manifest/output/
-
-# Go binaries
+go.work
 main
 main.exe
+*.o
+*.a
+build/
+gocache/
+.gotmp/
 
-# IDE and editor configurations
-.idea/
-.vscode/
-.settings/
-*.swp
-*.orig
-.project
-.buildpath
-.hgignore.swp
+# Test and benchmark files
+.test.go
+test_*
+debug_*.go
+*_bench
+*_test
 
-# Logs
-*.log
-log/
-logs/
+# Archive directory for compressed logs
+archive/
 
-# OS generated files
-**/.DS_Store
-.DS_Store
+# Binary executables
+superbizagent
+superbiz_agent
 
-# Temporary files
-temp/
-temp.yaml
+# Distribution files (already large, exclude from version control)
+distribution/SuperBizAgent_*/config/
 
-# Configuration and environment files (if not intended to be committed)
-.env
-.env.local
-config/local.env
-
-# Docker volumes
-manifest/docker/volumes
-
-# Coverage
-cov-
-coverage.html
-profile.out
-
-# Go workspace
-go.work
-
-# Tools
-.gf.lock
-
-# Documentation
-/docs/_book
-
-# Milvus and Vector DB related
-milvus-artifacts/
-.milvus/
-
-# Node modules if frontend is present
-node_modules/
-
-# Frontend build output
-SuperBizAgentFrontend/dist/
-SuperBizAgentFrontend/build/
-SuperBizAgentFrontend/node_modules/
-
-# Local config files
-*.local.yaml
-*.dev.yaml
-config/local.yaml
-config/dev.yaml
-
-# Sensitive configuration files (should not be committed)
-config/config.yaml
+# Configuration files with sensitive data (keep example files)
+config.yaml
 hack/config.yaml
 */config/config.yaml
 !manifest/config/example.config.yaml
 
-# Database credentials and connection strings
+# Local development configs
+internal/ai/cmd/recall_cmd/config.yaml
+
+# Database related (exclude actual data)
 *.sql
 *.db
 *.sqlite
 *.sqlite3
+*.dump
+*.sql.gz
 
-# Environment files with secrets
+# Environment files
 .env*
-!.env.example
-!.env.sample
+!*.example
+!*.sample
 
-# Python virtual environments
-.venv/
-venv/
-ENV/
-env/
-
-# Build artifacts and compiled files
-*.o
-*.a
-*.so.*
-*.dylib.*
-*.exe.*
-build/
-
-# Distribution packages
-dist/
-*.tar.gz
-*.zip
-*.deb
-*.rpm
-
-# Cache directories
-.cache/
-__pycache__/
-*.pyc
-*.pyo
-.pytest_cache/
-gocache/
-
-# Milvus data volumes (large binary data)
-manifest/milvus/volumes/
-
-# Etcd data
-manifest/*/volumes/etcd/
-
-# Minio storage
-manifest/*/volumes/minio/
-
-# Temporary and runtime data
+# Temporary and runtime files
+temp/
+temp.yaml
 /tmp/
 runtime/
 data/
 *.tmp
 *.temp
 
-# Log files (expanded)
+# Logs
+*.log
 *.log.*
+log/
+logs/
 debug.log
 error.log
 access.log
 
-# IDE and editor backups
-*~
-*.swp
-*.swo
-*.swn
-
-# System files
-.DS_Store?
+# OS generated files
+.DS_Store
+**/.DS_Store
 ._*
 .Spotlight-V100
 .Trashes
 
-# Package manager files
-package-lock.json
-yarn.lock
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*~
 
-# Dependency directories
-vendor/
-Godeps/
-
-# Test coverage files (expanded)
-coverage/
-*.cover
-*.coverage
-
-# Documentation builds
+# Build outputs
+bin/
+output/
+manifest/output/
+dist/
 _site/
 _book/
 docs/_book/
 
-# Local development files
-.local/
-development/
-dev/
+# Dependencies and caches
+node_modules/
+vendor/
+Godeps/
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
 
-# Backup files
-*.bak
-*.backup
-*.old
-
-# Core dumps
-*.core
-
-# Lock files
-*.lock
-!go.mod
-!go.sum
-
-# Generated files
-generated/
-auto_generated/
-*_generated.go
-
-# Docker related (expanded)
+# Docker and containers
+manifest/docker/volumes
+manifest/milvus/volumes/
+manifest/*/volumes/etcd/
+manifest/*/volumes/minio/
 .dockerignore
 .docker/
 docker-compose.override.yml
 
-# Kubernetes
-*.kubeconfig
+# Large binary data and artifacts
+milvus-artifacts/
+.milvus/
+*.tar.gz
+*.zip
+*.deb
+*.rpm
+*.7z
+*.rar
+*.tar.bz2
+*.tar.xz
 
-# SSH keys and certificates
+# Security related
 *.key
 *.pem
 *.cert
 *.crt
+*.p12
+*.pfx
 id_rsa*
 id_ecdsa*
 id_ed25519*
-
-# Terraform
-.terraform/
-terraform.tfstate*
-*.tfvars
-
-# Ansible
-.retry
-
-# Vim
-*.un~
-[._]*.s[a-w][a-z]
-[._]s[a-w][a-z]
-
-# Emacs
-\#*
-.\#*
-
-# VS Code (more specific)
-.vscode/settings.json
-.vscode/tasks.json
-.vscode/launch.json
-.vscode/extensions.json
-
-# IntelliJ IDEA
-.idea/*
-*.iws
-*.iml
-*.ipr
-
-# Thumbnails
-._*
-
-# Files that might contain passwords
 credentials.json
 secrets.json
 passwords.txt
 *.cred
 
-# Memory dump files
+# Core dumps and memory files
+*.core
 *.dmp
-
-# Network traces
 *.pcap
 *.cap
 
-# Database dumps
-*.dump
-*.sql.gz
+# Backup and generated files
+*.bak
+*.backup
+*.old
+*.un~
+generated/
+auto_generated/
+*_generated.go
 
-# Certificate files
-*.crt
-*.key
-*.p12
-*.pfx
+# Lock files (except Go modules)
+*.lock
+!go.mod
+!go.sum
+.gf.lock
 
-# Archive files that might contain sensitive data
-*.7z
-*.rar
-*.tar.bz2
-*.tar.xz
+# Documentation builds (excluding source)
+/docs/_book
+
+# Local and development files
+.local/
+development/
+dev/
+*.local.yaml
+*.dev.yaml
+config/local.yaml
+config/dev.yaml
+config/local.env
+
+# Python virtual environments
+.venv/
+venv/
+ENV/
+env/

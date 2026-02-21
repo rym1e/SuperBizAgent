@@ -10,37 +10,20 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/redis/go-redis/v9"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 var (
-	dbOnce    sync.Once
-	dbIns     *gorm.DB
-	dbErr     error
 	redisOnce sync.Once
 	redisIns  *redis.Client
 )
 
 func GetDB(ctx context.Context) (*gorm.DB, error) {
-	dbOnce.Do(func() {
-		dsnVal, err := g.Cfg().Get(ctx, "postgres.dsn")
-		if err != nil {
-			dbErr = err
-			return
-		}
-		dsn := dsnVal.String()
-		if dsn == "" {
-			dbErr = fmt.Errorf("postgres.dsn is empty")
-			return
-		}
-		dbIns, dbErr = gorm.Open(postgres.Open(dsn), &gorm.Config{})
-		if dbErr != nil {
-			return
-		}
-		dbErr = dbIns.AutoMigrate(&SessionRecord{}, &MessageRecord{}, &ToolAuditLog{}, &AuditLog{}, &DocumentMetadata{})
-	})
-	return dbIns, dbErr
+	manager := GetDatabaseManager()
+	if err := manager.Init(ctx); err != nil {
+		return nil, err
+	}
+	return manager.GetDB()
 }
 
 func GetRedis(ctx context.Context) (*redis.Client, error) {
@@ -95,7 +78,10 @@ func AppendMessage(ctx context.Context, sessionID string, msg *schema.Message) e
 			MetaInfo:  string(metaBytes),
 			CreatedAt: time.Now(),
 		}
-		_ = db.Create(record).Error
+		err := db.Create(record).Error
+		if err != nil {
+			fmt.Printf("AppendMessage async error: %v\n", err)
+		}
 	}()
 	return nil
 }
