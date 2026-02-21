@@ -89,3 +89,202 @@ SuperBizAgentFrontend/node_modules/
 *.dev.yaml
 config/local.yaml
 config/dev.yaml
+
+# Sensitive configuration files (should not be committed)
+config/config.yaml
+hack/config.yaml
+*/config/config.yaml
+!manifest/config/example.config.yaml
+
+# Database credentials and connection strings
+*.sql
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment files with secrets
+.env*
+!.env.example
+!.env.sample
+
+# Python virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Build artifacts and compiled files
+*.o
+*.a
+*.so.*
+*.dylib.*
+*.exe.*
+build/
+
+# Distribution packages
+dist/
+*.tar.gz
+*.zip
+*.deb
+*.rpm
+
+# Cache directories
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+gocache/
+
+# Milvus data volumes (large binary data)
+manifest/milvus/volumes/
+
+# Etcd data
+manifest/*/volumes/etcd/
+
+# Minio storage
+manifest/*/volumes/minio/
+
+# Temporary and runtime data
+/tmp/
+runtime/
+data/
+*.tmp
+*.temp
+
+# Log files (expanded)
+*.log.*
+debug.log
+error.log
+access.log
+
+# IDE and editor backups
+*~
+*.swp
+*.swo
+*.swn
+
+# System files
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# Package manager files
+package-lock.json
+yarn.lock
+
+# Dependency directories
+vendor/
+Godeps/
+
+# Test coverage files (expanded)
+coverage/
+*.cover
+*.coverage
+
+# Documentation builds
+_site/
+_book/
+docs/_book/
+
+# Local development files
+.local/
+development/
+dev/
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Core dumps
+*.core
+
+# Lock files
+*.lock
+!go.mod
+!go.sum
+
+# Generated files
+generated/
+auto_generated/
+*_generated.go
+
+# Docker related (expanded)
+.dockerignore
+.docker/
+docker-compose.override.yml
+
+# Kubernetes
+*.kubeconfig
+
+# SSH keys and certificates
+*.key
+*.pem
+*.cert
+*.crt
+id_rsa*
+id_ecdsa*
+id_ed25519*
+
+# Terraform
+.terraform/
+terraform.tfstate*
+*.tfvars
+
+# Ansible
+.retry
+
+# Vim
+*.un~
+[._]*.s[a-w][a-z]
+[._]s[a-w][a-z]
+
+# Emacs
+\#*
+.\#*
+
+# VS Code (more specific)
+.vscode/settings.json
+.vscode/tasks.json
+.vscode/launch.json
+.vscode/extensions.json
+
+# IntelliJ IDEA
+.idea/*
+*.iws
+*.iml
+*.ipr
+
+# Thumbnails
+._*
+
+# Files that might contain passwords
+credentials.json
+secrets.json
+passwords.txt
+*.cred
+
+# Memory dump files
+*.dmp
+
+# Network traces
+*.pcap
+*.cap
+
+# Database dumps
+*.dump
+*.sql.gz
+
+# Certificate files
+*.crt
+*.key
+*.p12
+*.pfx
+
+# Archive files that might contain sensitive data
+*.7z
+*.rar
+*.tar.bz2
+*.tar.xz

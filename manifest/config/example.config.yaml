@@ -1,0 +1,49 @@
+# Example configuration file - COPY THIS TO config.yaml AND FILL IN YOUR VALUES
+# This file is tracked in git as a template, but config.yaml is ignored
+
+# Server configuration
+server:
+  address: ":8000"
+  openapiPath: "/api.json"
+  swaggerPath: "/swagger"
+
+# Logger configuration
+logger:
+  level: "all"
+  stdout: true
+
+# DeepSeek Think Chat Model Configuration
+ds_think_chat_model:
+  api_key: "your-deepseek-api-key-here"
+  base_url: "https://ark.cn-beijing.volces.com/api/v3"
+  model: "deepseek-v3-1-terminus"
+
+# DeepSeek Quick Chat Model Configuration
+ds_quick_chat_model:
+  api_key: "your-deepseek-api-key-here"
+  base_url: "https://ark.cn-beijing.volces.com/api/v3"
+  model: "deepseek-v3-1-terminus"
+
+# Doubao Embedding Model Configuration
+doubao_embedding_model:
+  api_key: "your-doubao-api-key-here"
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  model: "text-embedding-v4"
+
+# File directory for knowledge base
+file_dir: "/path/to/your/documents"
+
+# Marker service endpoint for PDF conversion
+marker_service:
+  endpoint: "http://localhost:8002"
+
+# PostgreSQL database configuration (if used)
+postgres:
+  dsn: "host=localhost user=your_user password=your_password dbname=your_db port=5432 sslmode=disable"
+
+# Redis configuration (if used)
+redis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+  ttl_hours: 24
