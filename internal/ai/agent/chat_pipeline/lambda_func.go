@@ -2,6 +2,7 @@ package chat_pipeline
 
 import (
 	"context"
+	"fmt"
 	"time"
 )
 
@@ -12,9 +13,9 @@ func newInputToRagLambda(ctx context.Context, input *UserMessage, opts ...any) (
 
 // newInputToChatLambda component initialization function of node 'InputToHistory' in graph 'EinoAgent'
 func newInputToChatLambda(ctx context.Context, input *UserMessage, opts ...any) (output map[string]any, err error) {
+	content := fmt.Sprintf("%s\n\n当前时间：%s", input.Query, time.Now().Format("2006-01-02 15:04:05"))
 	return map[string]any{
-		"content": input.Query,
+		"content": content,
 		"history": input.History,
-		"date":    time.Now().Format("2006-01-02 15:04:05"),
 	}, nil
 }

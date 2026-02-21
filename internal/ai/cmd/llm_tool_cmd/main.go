@@ -25,6 +25,10 @@ func main() {
 	// 获取工具信息, 用于绑定到 ChatModel
 	toolList, _ := tools2.GetLogMcpTool()
 	toolList = append(toolList, tools2.NewGetCurrentTimeTool())
+	toolList, err = tools2.SortToolsByName(ctx, toolList)
+	if err != nil {
+		panic(err)
+	}
 	toolInfos := make([]*schema.ToolInfo, 0)
 	var info *schema.ToolInfo
 	for _, todoTool := range toolList {

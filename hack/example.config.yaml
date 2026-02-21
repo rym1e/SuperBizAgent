@@ -1,0 +1,33 @@
+# Example development configuration - COPY THIS TO config.yaml FOR DEVELOPMENT
+# This file contains development-specific settings
+
+# CLI tool configuration for development environment
+gfcli:
+  gen:
+    dao:
+      # Example MySQL connection - UPDATE WITH YOUR ACTUAL DATABASE CREDENTIALS
+      - link: "mysql:username:password@tcp(localhost:3306)/database_name"
+        descriptionTag: true
+        noModelComment: false
+  
+  # Docker build configuration
+  docker:
+    build: "-a amd64 -s linux -p temp -ew"
+    tagPrefixes:
+      - registry.your-company.com/your-app
+      
+  # Development utilities
+  pack:
+    srcPaths: "."
+    deployPaths: "manifest/docker/bin"
+    
+  # Database migration settings
+  migrate:
+    path: "database/migrations"
+    verbose: true
+
+# Development-specific settings
+development:
+  debug: true
+  logLevel: "debug"
+  enableProfiling: true

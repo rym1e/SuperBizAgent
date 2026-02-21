@@ -3,12 +3,14 @@ package chat
 import (
 	"SuperBizAgent/api/chat/v1"
 	"SuperBizAgent/internal/ai/agent/knowledge_index_pipeline"
-	loader2 "SuperBizAgent/internal/ai/loader"
+	"SuperBizAgent/internal/ai/loader"
+	"SuperBizAgent/internal/ai/tools"
 	"SuperBizAgent/utility/client"
 	"SuperBizAgent/utility/common"
 	"SuperBizAgent/utility/log_call_back"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,38 +38,127 @@ func (c *ControllerV1) FileUpload(ctx context.Context, req *v1.FileUploadReq) (r
 	}
 
 	// 获取原始文件名
-	newFileName := uploadFile.Filename
-	// 完整的保存路径
-	savePath := filepath.Join(common.FileDir)
+	originalFileName := uploadFile.Filename
+	fileExt := strings.ToLower(filepath.Ext(originalFileName))
 
-	// 保存文件
-	_, err = uploadFile.Save(savePath, false)
+	// 读取文件内容
+	fileData, err := uploadFile.Open()
 	if err != nil {
-		return nil, gerror.Wrapf(err, "保存文件失败")
+		return nil, gerror.Wrapf(err, "打开文件失败")
+	}
+	defer fileData.Close()
+
+	fileBytes, err := io.ReadAll(fileData)
+	if err != nil {
+		return nil, gerror.Wrapf(err, "读取文件失败")
+	}
+
+	var finalFilePath string
+	var finalFileName string
+
+	// 根据文件类型处理
+	switch fileExt {
+	case ".pdf":
+		// PDF文件处理流程
+		finalFileName, finalFilePath, err = processPDFFile(ctx, originalFileName, fileBytes)
+		if err != nil {
+			return nil, gerror.Wrapf(err, "PDF文件处理失败")
+		}
+	case ".md", ".txt":
+		// 直接保存文本文件
+		finalFileName = originalFileName
+		finalFilePath = filepath.Join(common.FileDir, originalFileName)
+
+		// 保存文件 - 传入目录路径和文件名
+		_, err = uploadFile.Save(common.FileDir, false)
+		if err != nil {
+			return nil, gerror.Wrapf(err, "保存文件失败")
+		}
+	default:
+		return nil, gerror.New("只支持PDF、TXT或Markdown(.md)格式的文件")
 	}
 
 	// 获取文件信息
-	fileInfo, err := os.Stat(savePath)
+	fileInfo, err := os.Stat(finalFilePath)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "获取文件信息失败")
 	}
 
 	res = &v1.FileUploadRes{
-		FileName: newFileName,
-		FilePath: savePath,
+		FileName: finalFileName,
+		FilePath: finalFilePath,
 		FileSize: fileInfo.Size(),
 	}
-	err = buildIntoIndex(ctx, common.FileDir+"/"+newFileName)
+
+	// 构建知识库索引
+	err = buildIntoIndex(ctx, finalFilePath)
 	if err != nil {
 		return nil, gerror.Wrapf(err, "构建知识库失败")
 	}
+
 	return res, nil
 }
 
+// processPDFFile 处理PDF文件，转换为Markdown格式并保存
+func processPDFFile(ctx context.Context, originalFileName string, pdfData []byte) (fileName, filePath string, err error) {
+	// 创建PDF转换器
+	converter, err := tools.NewPDFConverter(ctx)
+	if err != nil {
+		return "", "", fmt.Errorf("创建PDF转换器失败: %w", err)
+	}
+
+	// 检查Marker服务健康状态
+	if err := converter.HealthCheck(ctx); err != nil {
+		return "", "", fmt.Errorf("Marker服务不可用: %w", err)
+	}
+
+	// 转换PDF为Markdown
+	conversionResult, err := converter.ConvertPDFToMarkdown(ctx, pdfData, originalFileName)
+	if err != nil {
+		return "", "", fmt.Errorf("PDF转换失败: %w", err)
+	}
+
+	// 生成新的文件名（.pdf -> .md）
+	baseName := strings.TrimSuffix(originalFileName, filepath.Ext(originalFileName))
+	newFileName := baseName + ".md"
+	newFilePath := filepath.Join(common.FileDir, newFileName)
+
+	// 保存转换后的Markdown内容
+	if err := os.WriteFile(newFilePath, []byte(conversionResult.Content), 0644); err != nil {
+		return "", "", fmt.Errorf("保存转换文件失败: %w", err)
+	}
+
+	fmt.Printf("[info] PDF文件 %s 已转换为Markdown并保存到: %s\n", originalFileName, newFilePath)
+
+	return newFileName, newFilePath, nil
+}
+
+/*
+buildIntoIndex
+代码关键语句解析
+函数入口
+r, err := knowledge_index_pipeline.BuildKnowledgeIndexing(ctx) - 初始化知识索引构建管道
+loader, err := loader2.NewFileLoader(ctx) - 创建文件加载器
+文档加载
+docs, err := loader.Load(ctx, document.Source{URI: path}) - 加载指定路径的文档内容
+连接向量数据库
+cli, err := client.NewMilvusClient(ctx) - 创建 Milvus 向量数据库客户端
+查找重复数据
+expr := fmt.Sprintf(...) - 构建查询表达式，查找 metadata 中 _source 相同的数据
+queryResult, err := cli.Query(...) - 执行查询，获取已存在的记录
+数据清理
+for _, column := range queryResult - 遍历查询结果提取要删除的ID
+deleteExpr := fmt.Sprintf(...) - 构建删除表达式
+err = cli.Delete(...) - 删除已存在的相同源数据
+重建索引
+ids, err := r.Invoke(...) - 执行知识索引构建流程，处理文档
+fmt.Printf(...) - 输出索引完成的日志信息
+return nil - 返回成功状态
+*/
 func buildIntoIndex(ctx context.Context, path string) error {
 	r, err := knowledge_index_pipeline.BuildKnowledgeIndexing(ctx)
 	// 删除biz数据metadata中_source一样的数据
-	loader, err := loader2.NewFileLoader(ctx)
+	loader, err := loader.NewFileLoader(ctx)
 	if err != nil {
 		return err
 	}

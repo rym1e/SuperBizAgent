@@ -10,7 +10,7 @@ SuperBizAgent 前端提供了以下功能：
 
 ### 2. 文件上传到知识库 ✨ 新功能
 - 支持点击上传和拖拽上传两种方式
-- 支持的文件格式：PDF, TXT, MD, CSV, DOC, DOCX
+- 支持的文件格式：PDF, TXT, MD
 - 文件大小限制：50MB
 - 上传后文件会自动保存到知识库
 
@@ -74,7 +74,7 @@ chmod +x start.sh
 
 ```bash
 curl -X POST http://localhost:6872/api/upload \
-  -F "file=@/path/to/your/file.csv"
+  -F "file=@/path/to/your/file.pdf"
 ```
 
 ## 技术栈

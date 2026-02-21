@@ -1,0 +1,93 @@
+%PDF-1.4
+1 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+
+2 0 obj
+<<
+/Type /Pages
+/Kids [3 0 R]
+/Count 1
+>>
+endobj
+
+3 0 obj
+<<
+/Type /Page
+/Parent 2 0 R
+/MediaBox [0 0 612 792]
+/Contents 4 0 R
+/Resources <<
+/Font <<
+/F1 5 0 R
+>>
+>>
+>>
+endobj
+
+4 0 obj
+<<
+/Length 200
+>>
+stream
+BT
+/F1 16 Tf
+72 720 Td
+(SuperBizAgent 测试文档) Tj
+0 -36 Td
+(====================) Tj
+0 -36 Td
+(这份文档用于测试 RAG 功能) Tj
+0 -24 Td
+() Tj
+0 -24 Td
+(主要内容包括:) Tj
+0 -24 Td
+(1. 项目介绍) Tj
+0 -24 Td
+(2. 功能说明) Tj
+0 -24 Td
+(3. 使用指南) Tj
+0 -24 Td
+(4. 技术架构) Tj
+0 -36 Td
+(项目特点:) Tj
+0 -24 Td
+(- 支持PDF文档上传) Tj
+0 -24 Td
+(- 自动转换为Markdown) Tj
+0 -24 Td
+(- 构建向量知识库) Tj
+0 -24 Td
+(- 智能问答检索) Tj
+ET
+endstream
+endobj
+
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+endobj
+
+xref
+0 6
+0000000000 65535 f 
+0000000010 00000 n 
+0000000053 00000 n 
+0000000114 00000 n 
+0000000285 00000 n 
+0000000527 00000 n 
+trailer
+<<
+/Size 6
+/Root 1 0 R
+>>
+startxref
+570
+%%EOF

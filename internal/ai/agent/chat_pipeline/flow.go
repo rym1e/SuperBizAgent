@@ -30,6 +30,15 @@ func newReactAgentLambda(ctx context.Context) (lba *compose.Lambda, err error) {
 	config.ToolsConfig.Tools = append(config.ToolsConfig.Tools, tools.NewMysqlCrudTool())
 	config.ToolsConfig.Tools = append(config.ToolsConfig.Tools, tools.NewGetCurrentTimeTool())
 	config.ToolsConfig.Tools = append(config.ToolsConfig.Tools, tools.NewQueryInternalDocsTool())
+	config.ToolsConfig.Tools = append(config.ToolsConfig.Tools, tools.NewReadFileSegmentTool())
+	config.ToolsConfig.Tools, err = tools.SortToolsByName(ctx, config.ToolsConfig.Tools)
+	if err != nil {
+		return nil, err
+	}
+	config.ToolsConfig.Tools, err = tools.WrapToolsWithAudit(ctx, config.ToolsConfig.Tools)
+	if err != nil {
+		return nil, err
+	}
 
 	ins, err := react.NewAgent(ctx, config)
 	if err != nil {

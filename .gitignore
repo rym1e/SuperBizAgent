@@ -1,91 +1,187 @@
+# Go temporary files and build artifacts
 *.exe
 *.dll
 *.so
 *.dylib
-
-# Test binary, built with `go test -c`
 *.test
-
-# Output of the go coverage tool
 *.out
 
-# Go workspace
-.vscode/settings.json
+go.work
+main
+main.exe
+*.o
+*.a
+build/
+gocache/
+.gotmp/
 
-# Binaries
-bin/
+# Test and benchmark files
+.test.go
+test_*
+debug_*.go
+*_bench
+*_test
+
+# Archive directory for compressed logs
+archive/
+
+# Binary executables and build artifacts
+superbizagent
+superbiz_agent
+SuperBizAgent
+SuperBizAgent.exe
 *.exe
 *.dll
 *.so
 *.dylib
 
-# Build output
-output/
-manifest/output/
+# Distribution files (already large, exclude from version control)
+distribution/SuperBizAgent_*/config/
 
-# Go binaries
-main
-main.exe
+# Configuration files with sensitive data (keep example files)
+config.yaml
+hack/config.yaml
+*/config/config.yaml
+!manifest/config/example.config.yaml
 
-# IDE and editor configurations
-.idea/
-.vscode/
-.settings/
-*.swp
-*.orig
-.project
-.buildpath
-.hgignore.swp
+# Local development configs
+internal/ai/cmd/recall_cmd/config.yaml
+
+# Database related (exclude actual data)
+*.sql
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+
+# Environment files
+.env*
+!*.example
+!*.sample
+
+# Temporary and runtime files
+temp/
+temp.yaml
+/tmp/
+runtime/
+data/
+*.tmp
+*.temp
 
 # Logs
 *.log
+*.log.*
 log/
 logs/
+debug.log
+error.log
+access.log
 
 # OS generated files
-**/.DS_Store
 .DS_Store
+**/.DS_Store
+._*
+.Spotlight-V100
+.Trashes
 
-# Temporary files
-temp/
-temp.yaml
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*~
 
-# Configuration and environment files (if not intended to be committed)
-.env
-.env.local
-config/local.env
+# Build outputs
+bin/
+output/
+manifest/output/
+dist/
+_site/
+_book/
+docs/_book/
 
-# Docker volumes
+# Dependencies and caches
+node_modules/
+vendor/
+Godeps/
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Docker and containers
 manifest/docker/volumes
+manifest/milvus/volumes/
+manifest/*/volumes/etcd/
+manifest/*/volumes/minio/
+.dockerignore
+.docker/
+docker-compose.override.yml
 
-# Coverage
-cov-
-coverage.html
-profile.out
-
-# Go workspace
-go.work
-
-# Tools
-.gf.lock
-
-# Documentation
-/docs/_book
-
-# Milvus and Vector DB related
+# Large binary data and artifacts
 milvus-artifacts/
 .milvus/
+*.tar.gz
+*.zip
+*.deb
+*.rpm
+*.7z
+*.rar
+*.tar.bz2
+*.tar.xz
 
-# Node modules if frontend is present
-node_modules/
+# Security related
+*.key
+*.pem
+*.cert
+*.crt
+*.p12
+*.pfx
+id_rsa*
+id_ecdsa*
+id_ed25519*
+credentials.json
+secrets.json
+passwords.txt
+*.cred
 
-# Frontend build output
-SuperBizAgentFrontend/dist/
-SuperBizAgentFrontend/build/
-SuperBizAgentFrontend/node_modules/
+# Core dumps and memory files
+*.core
+*.dmp
+*.pcap
+*.cap
 
-# Local config files
+# Backup and generated files
+*.bak
+*.backup
+*.old
+*.un~
+generated/
+auto_generated/
+*_generated.go
+
+# Lock files (except Go modules)
+*.lock
+!go.mod
+!go.sum
+.gf.lock
+
+# Documentation builds (excluding source)
+/docs/_book
+
+# Local and development files
+.local/
+development/
+dev/
 *.local.yaml
 *.dev.yaml
 config/local.yaml
 config/dev.yaml
+config/local.env
+
+# Python virtual environments
+.venv/
+venv/
+ENV/
+env/
