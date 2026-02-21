@@ -25,9 +25,15 @@ debug_*.go
 # Archive directory for compressed logs
 archive/
 
-# Binary executables
+# Binary executables and build artifacts
 superbizagent
 superbiz_agent
+SuperBizAgent
+SuperBizAgent.exe
+*.exe
+*.dll
+*.so
+*.dylib
 
 # Distribution files (already large, exclude from version control)
 distribution/SuperBizAgent_*/config/
