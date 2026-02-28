@@ -1,0 +1,66 @@
+# Server configuration
+server:
+  address: ":6872"
+  dumpRouterMap: true
+
+# Logger configuration
+logger:
+  level: "info"
+  stdout: true
+
+# 文件存储目录配置
+file_dir: "./uploads"
+
+# DeepSeek Think Chat Model Configuration
+ds_think_chat_model:
+  api_key: "bf17ffb1-470f-43cd-a1ba-648a8cb59750"
+  base_url: "https://ark.cn-beijing.volces.com/api/v3"
+  model: "deepseek-v3-1-terminus"
+
+# DeepSeek Quick Chat Model Configuration
+ds_quick_chat_model:
+  api_key: "bf17ffb1-470f-43cd-a1ba-648a8cb59750"
+  base_url: "https://ark.cn-beijing.volces.com/api/v3"
+  model: "deepseek-v3-1-terminus"
+
+# Doubao Embedding Model Configuration
+doubao_embedding_model:
+  api_key: "sk-33dc0a6864ae4877afc962fad62c1be8"
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  model: "text-embedding-v4"
+
+# Marker service endpoint for PDF conversion
+marker_service:
+  endpoint: "http://localhost:8001/convert"
+
+# 数据库配置
+database:
+  # PostgreSQL 配置 (L2 持久化层)
+  postgres:
+    host: "localhost"
+    port: 5432
+    user: "ryme"
+    password: ""
+    dbname: "superbiz_agent"
+    sslmode: "disable"
+
+  # Redis 配置 (L1 缓存层)
+  redis:
+    addr: "localhost:6379"
+    db: 0
+
+# Milvus 向量数据库配置
+milvus:
+  address: "localhost:19530"
+  username: ""
+  password: ""
+
+# DashScope API 配置
+dashscope:
+  api_key: "sk-33dc0a6864ae4877afc962fad62c1be8"
+
+# 开发调试配置
+development:
+  debug: false
+  logLevel: "info"
+  enableProfiling: false

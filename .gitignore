@@ -57,6 +57,7 @@ config/local.env
 
 # Docker volumes
 manifest/docker/volumes
+manifest/*/docker/volumes
 
 # Coverage
 cov-
@@ -89,3 +90,29 @@ SuperBizAgentFrontend/node_modules/
 *.dev.yaml
 config/local.yaml
 config/dev.yaml
+
+# Go temporary files
+.gotmp/
+
+# Archive files
+archive/
+
+# Distribution files
+distribution/
+
+# Compiled binaries
+superbiz_agent
+test_*
+
+# Virtual environment
+.venv/
+
+# Go cache
+gocache/
+
+# Milvus data files
+manifest/milvus/volumes/
+manifest/*/volumes/
+
+# MinIO data
+manifest/minio/
